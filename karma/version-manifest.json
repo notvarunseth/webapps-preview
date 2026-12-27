@@ -1,0 +1,68 @@
+{
+  "canonicalVersion": "0.8.0-alpha.3-30fb2c49e742",
+  "packageVersion": "0.8.0-alpha.3",
+  "bundleChecksum": "30fb2c49e742",
+  "buildTime": "2026-12-27T07:51:09.567Z",
+  "files": {
+    "/apple-touch-icon.png": {
+      "checksum": "b6e1b8a20dcf96f9411b1c63602d526201da01c8e8e057082aef344544b9d56a",
+      "size": 3341
+    },
+    "/assets/index-BW7McgqR.css": {
+      "checksum": "de6c55e10950d9d3a5a9153d932cf65067d266a68a74fc53ff4e12269330c307",
+      "size": 36425
+    },
+    "/assets/index-DeIDK3iN.js": {
+      "checksum": "c55ca33056ae7db3a96d686c5e982dd011c1252143664b51ec8d234534edb321",
+      "size": 1249814
+    },
+    "/assets/workbox-window.prod.es5-BBnX5xw4.js": {
+      "checksum": "cadd21be4a88598a4dec91a26a025df0a5790ff6baec54a884e401c3f5c95557",
+      "size": 5748
+    },
+    "/favicon.ico": {
+      "checksum": "a1a974c3193835323002657f3c6085988a91195dd8da48b8fc4ed1817a288aae",
+      "size": 596
+    },
+    "/icon-source.svg": {
+      "checksum": "14cc4e4e5b38b40502eff0bd35a7fc9cb8ece0b5ff3394541ea5eedebaa2a6f3",
+      "size": 354
+    },
+    "/index.html": {
+      "checksum": "7193469f4e171deafeb07d7b50c1bd70c4d8e3f13abea573f8380e4a0b1679d7",
+      "size": 1482
+    },
+    "/manifest.webmanifest": {
+      "checksum": "35eee12c8fa7ee5ec3d69e061c780df8bd42513208b44bbb2450b5a5f5bb51ef",
+      "size": 599
+    },
+    "/privacy-policy.html": {
+      "checksum": "7190c844055d27d93a65dd3dddaf44151cbe8fded03e244c96c0ab60895dd9fc",
+      "size": 3798
+    },
+    "/pwa-192x192.png": {
+      "checksum": "a9c650ed649c6da2788e67e1ca165571e7edf8766b00d10e8467fb024f59c0d5",
+      "size": 3777
+    },
+    "/pwa-512x512.png": {
+      "checksum": "f1b840d33fefc5b9c910e88b4e6861db604490b7333231111b5961a404d32ec8",
+      "size": 14211
+    },
+    "/pwa-maskable-192x192.png": {
+      "checksum": "a9c650ed649c6da2788e67e1ca165571e7edf8766b00d10e8467fb024f59c0d5",
+      "size": 3777
+    },
+    "/pwa-maskable-512x512.png": {
+      "checksum": "f1b840d33fefc5b9c910e88b4e6861db604490b7333231111b5961a404d32ec8",
+      "size": 14211
+    },
+    "/sw.js": {
+      "checksum": "d60acc1484ed24ad2e54e4d1838651995abfed5ed47be3d8e0268da66bf3ff37",
+      "size": 1514
+    },
+    "/workbox-2fbc6a65.js": {
+      "checksum": "39c2e6ae44c3f29666f6a328b6523bf13a053a1d95c74af8ddea82b1045b0b6e",
+      "size": 15026
+    }
+  }
+}

@@ -1,0 +1,724 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Kardio — Tinycards-Inspired Flashcards Prototype</title>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --card: #ffffff;
+      --fg: #141824;
+      --muted: #647087;
+      --border: #e5e8f0;
+      --primary: #2cb5e8;
+      --primary-dark: #1994c6;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --purple: #8b5cf6;
+      --shadow: 0 10px 28px rgba(18, 28, 45, 0.08);
+      --radius: 18px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root.auto-theme {
+        --bg: #0e1118;
+        --card: #171c27;
+        --fg: #f3f6fc;
+        --muted: #93a0b8;
+        --border: #273043;
+        --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      }
+    }
+    :root.dark {
+      --bg: #0e1118;
+      --card: #171c27;
+      --fg: #f3f6fc;
+      --muted: #93a0b8;
+      --border: #273043;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: linear-gradient(135deg, #2cb5e8, #6366f1);
+      display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 16px;
+      box-shadow: 0 4px 12px rgba(44,181,232,0.35);
+    }
+    .brand h1 { margin: 0; font-size: 16px; font-weight: 800; letter-spacing: -0.02em; }
+    .brand small { display: block; font-size: 11px; color: var(--muted); }
+    .pill-btn {
+      border: 1px solid var(--border); background: var(--bg); color: var(--fg);
+      border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 700;
+      cursor: pointer; text-decoration: none;
+    }
+    nav.tabs {
+      display: flex; gap: 6px; padding: 10px 14px; background: var(--card);
+      border-bottom: 1px solid var(--border); overflow-x: auto;
+    }
+    nav.tabs button {
+      border: 1px solid var(--border); background: transparent; color: var(--muted);
+      border-radius: 999px; padding: 7px 14px; font-size: 13px; font-weight: 700;
+      cursor: pointer; white-space: nowrap; transition: all 0.18s ease;
+    }
+    nav.tabs button.active {
+      background: var(--primary); color: #fff; border-color: var(--primary);
+      box-shadow: 0 4px 12px rgba(44,181,232,0.3);
+    }
+    main {
+      flex: 1; width: 100%; max-width: 780px; margin: 0 auto; padding: 16px;
+    }
+    .view { display: none; }
+    .view.active { display: block; animation: fadeIn 0.22s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Deck Library Grid (Tinycards aesthetic) */
+    .section-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; flex-wrap: wrap; }
+    .section-head h2 { margin: 0; font-size: 18px; font-weight: 800; }
+    .deck-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(162px, 1fr)); gap: 14px; }
+    .deck-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+      overflow: hidden; cursor: pointer; box-shadow: var(--shadow);
+      transition: transform 0.2s cubic-bezier(.22,1,.36,1), box-shadow 0.2s ease;
+      display: flex; flex-direction: column;
+    }
+    .deck-card:hover { transform: translateY(-4px); }
+    .deck-card:active { transform: scale(0.98); }
+    .deck-cover {
+      height: 118px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      position: relative; color: #fff;
+    }
+    .deck-emoji { font-size: 46px; filter: drop-shadow(0 6px 10px rgba(0,0,0,0.2)); }
+    .deck-badge {
+      position: absolute; top: 8px; right: 8px;
+      background: rgba(0,0,0,0.28); backdrop-filter: blur(6px);
+      color: #fff; font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+    }
+    .deck-due {
+      position: absolute; top: 8px; left: 8px;
+      background: #fff; color: #141824; font-size: 10px; font-weight: 800;
+      padding: 3px 7px; border-radius: 999px; box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+    }
+    .deck-body { padding: 12px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    .deck-title { font-weight: 800; font-size: 14px; line-height: 1.25; }
+    .deck-meta { font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; }
+    .strength-track { height: 7px; border-radius: 999px; background: var(--border); overflow: hidden; margin-top: 2px; }
+    .strength-fill { height: 100%; border-radius: 999px; transition: width 0.35s ease; }
+
+    /* 3D Flip Card Study Stage */
+    .study-top { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .progress-bar { flex: 1; height: 10px; border-radius: 999px; background: var(--border); overflow: hidden; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, #2cb5e8, #22c55e); border-radius: 999px; transition: width 0.3s cubic-bezier(.22,1,.36,1); }
+    .stage-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em;
+      padding: 4px 10px; border-radius: 999px; background: rgba(44,181,232,0.14); color: var(--primary-dark);
+      margin-bottom: 10px;
+    }
+    .card-scene {
+      perspective: 1100px; width: 100%; max-width: 360px; height: 320px; margin: 0 auto 16px;
+      cursor: pointer; user-select: none;
+    }
+    .card-3d {
+      width: 100%; height: 100%; position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.58s cubic-bezier(0.22, 1.15, 0.36, 1);
+    }
+    .card-3d.flipped { transform: rotateY(180deg); }
+    .card-face {
+      position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+      background: var(--card); border: 2px solid var(--border); border-radius: 24px;
+      box-shadow: var(--shadow); padding: 24px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+    }
+    .card-face.back {
+      transform: rotateY(180deg);
+      border-color: var(--primary);
+      background: linear-gradient(180deg, var(--card), rgba(44,181,232,0.06));
+    }
+    .card-big { font-size: 54px; line-height: 1.1; margin-bottom: 12px; }
+    .card-prompt { font-size: 22px; font-weight: 800; margin: 0 0 8px; }
+    .card-sub { font-size: 13px; color: var(--muted); margin: 0; max-width: 28ch; line-height: 1.45; }
+    .tap-hint {
+      position: absolute; bottom: 14px; font-size: 11px; font-weight: 700; color: var(--muted);
+      letter-spacing: 0.03em;
+    }
+    .rating-row {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+      max-width: 420px; margin: 0 auto;
+    }
+    .rate-btn {
+      border: 1px solid var(--border); background: var(--card); color: var(--fg);
+      border-radius: 14px; padding: 10px 6px; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      font-weight: 800; font-size: 12px; transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+    .rate-btn:active { transform: scale(0.95); }
+    .rate-btn small { font-weight: 600; font-size: 11px; color: var(--muted); }
+    .rate-again { border-bottom: 3px solid var(--red); }
+    .rate-hard  { border-bottom: 3px solid var(--amber); }
+    .rate-good  { border-bottom: 3px solid var(--green); }
+    .rate-easy  { border-bottom: 3px solid var(--primary); }
+
+    /* Quiz Choice Tiles (Tinycards recall check) */
+    .quiz-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 420px; margin: 14px auto 0; }
+    .quiz-tile {
+      background: var(--card); border: 2px solid var(--border); border-radius: 16px;
+      padding: 16px 12px; font-size: 15px; font-weight: 800; color: var(--fg);
+      cursor: pointer; transition: all 0.15s ease; text-align: center;
+    }
+    .quiz-tile:hover { border-color: var(--primary); }
+    .quiz-tile.correct { border-color: var(--green); background: rgba(34,197,94,0.14); color: var(--green); }
+    .quiz-tile.wrong { border-color: var(--red); background: rgba(239,68,68,0.12); color: var(--red); }
+
+    /* Curve & Split Sync panels */
+    .panel {
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px; box-shadow: var(--shadow); margin-bottom: 14px;
+    }
+    .panel h3 { margin: 0 0 6px; font-size: 15px; font-weight: 800; }
+    .panel p { margin: 0 0 12px; font-size: 13px; color: var(--muted); line-height: 1.5; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+    .btn-primary {
+      background: var(--primary); color: #fff; border: none; border-radius: 12px;
+      padding: 9px 14px; font-weight: 800; font-size: 13px; cursor: pointer;
+    }
+    .btn-secondary {
+      background: var(--bg); color: var(--fg); border: 1px solid var(--border); border-radius: 12px;
+      padding: 9px 14px; font-weight: 700; font-size: 13px; cursor: pointer;
+    }
+    .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .stat-box {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 10px;
+      text-align: center;
+    }
+    .stat-box strong { display: block; font-size: 18px; font-weight: 800; }
+    .stat-box span { font-size: 11px; color: var(--muted); }
+    .split-json { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 680px) { .split-json { grid-template-columns: 1fr; } }
+    pre.code {
+      margin: 0; padding: 12px; border-radius: 12px; background: var(--bg);
+      border: 1px solid var(--border); font-size: 11px; line-height: 1.45;
+      overflow-x: auto; max-height: 300px;
+    }
+    .tag {
+      display: inline-block; font-size: 10px; font-weight: 800; padding: 3px 8px;
+      border-radius: 999px; margin-bottom: 8px;
+    }
+    .tag-pub { background: rgba(44,181,232,0.16); color: var(--primary-dark); }
+    .tag-priv { background: rgba(139,92,246,0.16); color: var(--purple); }
+    .toast {
+      position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
+      background: #141824; color: #fff; padding: 10px 16px; border-radius: 999px;
+      font-size: 12px; font-weight: 700; box-shadow: 0 10px 24px rgba(0,0,0,0.3);
+      opacity: 0; pointer-events: none; transition: opacity 0.2s ease; z-index: 50;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body class="auto-theme">
+  <header>
+    <div class="brand">
+      <div class="logo">K</div>
+      <div>
+        <h1>Kardio <span style="font-weight:500;color:var(--muted);font-size:12px;">Prototype</span></h1>
+        <small>Tinycards-inspired · Local-first + FSRS-5</small>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button id="themeBtn" class="pill-btn" type="button">Theme</button>
+      <a class="pill-btn" href="../">Hub</a>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="active" data-tab="decks" type="button">1. Decks</button>
+    <button data-tab="study" type="button">2. Study (3D Flip)</button>
+    <button data-tab="curve" type="button">3. Memory Curve (FSRS)</button>
+    <button data-tab="sync" type="button">4. Bundle vs Personal Sync</button>
+  </nav>
+
+  <main>
+    <!-- TAB 1: DECK LIBRARY -->
+    <section id="tab-decks" class="view active">
+      <div class="section-head">
+        <h2>Your Flashcard Bundles</h2>
+        <button id="importDemoBtn" class="btn-primary" type="button" style="padding:7px 12px;font-size:12px;">+ Subscribe via Link</button>
+      </div>
+      <div id="deckGrid" class="deck-grid"></div>
+    </section>
+
+    <!-- TAB 2: STUDY (3D FLIP + QUIZ) -->
+    <section id="tab-study" class="view">
+      <div class="study-top">
+        <button id="backDecksBtn" class="btn-secondary" type="button" style="padding:6px 10px;font-size:12px;">← Decks</button>
+        <div class="progress-bar"><div id="studyProgress" class="progress-fill" style="width:20%"></div></div>
+        <span id="studyCounter" style="font-size:12px;font-weight:800;color:var(--muted);">1 / 4</span>
+      </div>
+
+      <div style="text-align:center;">
+        <span id="stagePill" class="stage-pill">Flip &amp; Recall · Tap card to flip</span>
+      </div>
+
+      <div id="flipContainer">
+        <div id="cardScene" class="card-scene" role="button" tabindex="0" aria-label="Flip flashcard">
+          <div id="card3d" class="card-3d">
+            <div class="card-face front">
+              <div id="cardEmoji" class="card-big">🇯🇵</div>
+              <div id="cardFront" class="card-prompt">あ</div>
+              <p id="cardHint" class="card-sub">Tap to reveal pronunciation &amp; mnemonic</p>
+              <span class="tap-hint">TAP CARD TO FLIP ↻</span>
+            </div>
+            <div class="card-face back">
+              <div id="cardBackEmoji" class="card-big" style="font-size:36px;">✨</div>
+              <div id="cardBack" class="card-prompt">a (as in "father")</div>
+              <p id="cardNote" class="card-sub">Mnemonic: looks like an apple with a curved stem.</p>
+              <span class="tap-hint">RATE YOUR RECALL BELOW</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="ratingRow" class="rating-row">
+          <button class="rate-btn rate-again" data-rate="1" type="button">Again<small id="int1">10m</small></button>
+          <button class="rate-btn rate-hard"  data-rate="2" type="button">Hard<small id="int2">1d</small></button>
+          <button class="rate-btn rate-good"  data-rate="3" type="button">Good<small id="int3">3d</small></button>
+          <button class="rate-btn rate-easy"  data-rate="4" type="button">Easy<small id="int4">7d</small></button>
+        </div>
+      </div>
+
+      <div id="quizContainer" style="display:none; text-align:center;">
+        <div class="panel" style="max-width:420px;margin:0 auto;">
+          <div id="quizEmoji" class="card-big">🧠</div>
+          <div id="quizPrompt" class="card-prompt" style="font-size:20px;">Which matches "あ"?</div>
+          <p class="card-sub" style="margin:0 auto;">Quick recognition check (Tinycards style)</p>
+          <div id="quizChoices" class="quiz-grid"></div>
+        </div>
+      </div>
+
+      <div id="doneContainer" style="display:none; text-align:center;">
+        <div class="panel" style="max-width:420px;margin:0 auto;padding:24px;">
+          <div style="font-size:52px;margin-bottom:8px;">🎉</div>
+          <h2 style="margin:0 0 6px;">Lesson Complete!</h2>
+          <p id="doneSummary" style="margin:0 0 14px;color:var(--muted);font-size:13px;"></p>
+          <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+            <button id="studyAgainBtn" class="btn-primary" type="button">Practice Again</button>
+            <button id="inspectSyncBtn" class="btn-secondary" type="button">Inspect Personal Sync Diff</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: INTERACTIVE FORGETTING CURVE (EBBINGHAUS / FSRS-5) -->
+    <section id="tab-curve" class="view">
+      <div class="panel">
+        <h3>Exponential Memory Stability (Ebbinghaus → FSRS-5)</h3>
+        <p>
+          Each successful active recall multiplies memory <strong>Stability (S)</strong> — the number of days until your recall probability <strong>R(t)</strong> drops to 90%. Watch the curve flatten with each review!
+        </p>
+        <div class="controls">
+          <button id="simRecallBtn" class="btn-primary" type="button">+ Simulate Good Recall</button>
+          <button id="simLapseBtn" class="btn-secondary" type="button">Simulate Lapse (Forgot)</button>
+          <button id="simResetBtn" class="btn-secondary" type="button">Reset</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;font-size:12px;">
+          <label for="retSlider" style="color:var(--muted);font-weight:700;">Target Retention:</label>
+          <input id="retSlider" type="range" min="80" max="95" value="90" style="flex:1;" />
+          <strong id="retVal">90%</strong>
+        </div>
+        <div class="stats-row">
+          <div class="stat-box"><strong id="statReps">1</strong><span>Successful Recalls</span></div>
+          <div class="stat-box"><strong id="statStab">2.4 d</strong><span>Stability (S)</span></div>
+          <div class="stat-box"><strong id="statNext">2.4 d</strong><span>Optimal Next Review</span></div>
+        </div>
+        <div id="curveChart" style="width:100%;overflow-x:auto;"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: SPLIT SYNC INSPECTOR -->
+    <section id="tab-sync" class="view">
+      <div class="panel">
+        <h3>Two-Part Bundle Architecture (Public Deck vs. Private Progress)</h3>
+        <p>
+          Anyone can share a flashcard bundle by making a single JSON file public in Google Drive, Dropbox, or GitHub. Your study progress lives in a separate, private file inside <strong>your own</strong> cloud storage — never modifying the author's deck.
+        </p>
+        <div class="split-json">
+          <div>
+            <span class="tag tag-pub">MASTER BUNDLE (Rarely changes · Publicly shareable)</span>
+            <pre id="masterJson" class="code"></pre>
+          </div>
+          <div>
+            <span class="tag tag-priv">TRANSACTIONAL STATE (Private · Synced via @platform/sync)</span>
+            <pre id="personalJson" class="code"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const DECKS = [
+      {
+        id: 'hiragana-basics',
+        title: 'Japanese Hiragana',
+        author: 'Public GitHub Bundle',
+        gradient: 'linear-gradient(135deg, #2cb5e8, #2563eb)',
+        emoji: '🇯🇵',
+        level: 3,
+        strength: 86,
+        due: 4,
+        source: 'https://raw.githubusercontent.com/community/decks/main/hiragana-basics.deck.json',
+        cards: [
+          { id: '01JKA1', emoji: '🍎', front: 'あ', back: 'a (as in "father")', note: 'Looks like an apple with a curved stem on top.', stability: 2.4, reps: 1 },
+          { id: '01JKA2', emoji: '🌴', front: 'い', back: 'i (as in "meet")', note: 'Two vertical strokes like two eels swimming side by side.', stability: 5.8, reps: 2 },
+          { id: '01JKA3', emoji: '🌊', front: 'う', back: 'u (as in "flute")', note: 'Curved like an ear listening to the ocean.', stability: 1.2, reps: 1 },
+          { id: '01JKA4', emoji: '⚡', front: 'え', back: 'e (as in "met")', note: 'Shaped like an energetic ninja running forward.', stability: 9.5, reps: 3 }
+        ]
+      },
+      {
+        id: 'world-capitals',
+        title: 'World Capitals',
+        author: 'Shared Drive Bundle',
+        gradient: 'linear-gradient(135deg, #10b981, #0d9488)',
+        emoji: '🌍',
+        level: 4,
+        strength: 62,
+        due: 3,
+        source: 'gdrive://1AbCdEfGhIjKlMnOpQrStUvWxYz',
+        cards: [
+          { id: '01JKB1', emoji: '🗻', front: 'Japan', back: 'Tokyo', note: 'Eastern Capital — world\'s most populous metro area.', stability: 14.0, reps: 4 },
+          { id: '01JKB2', emoji: '🦘', front: 'Australia', back: 'Canberra', note: 'Planned capital chosen as a compromise between Sydney and Melbourne.', stability: 3.1, reps: 2 },
+          { id: '01JKB3', emoji: '🏔️', front: 'Switzerland', back: 'Bern', note: 'De facto capital; its name is linked to bears.', stability: 1.8, reps: 1 },
+          { id: '01JKB4', emoji: '🏛️', front: 'Greece', back: 'Athens', note: 'Named after Athena, goddess of wisdom.', stability: 21.0, reps: 5 }
+        ]
+      },
+      {
+        id: 'memory-science',
+        title: 'How Memory Works',
+        author: 'Personal Dropbox Deck',
+        gradient: 'linear-gradient(135deg, #8b5cf6, #ec4899)',
+        emoji: '🧠',
+        level: 2,
+        strength: 45,
+        due: 4,
+        source: 'dropbox:///Apps/Kardio/decks/memory-science.deck.json',
+        cards: [
+          { id: '01JKC1', emoji: '📉', front: 'Forgetting Curve', back: 'Hermann Ebbinghaus (1885)', note: 'Recall probability decays steeply at first, then flattens after spaced reviews.', stability: 1.5, reps: 1 },
+          { id: '01JKC2', emoji: '⏱️', front: 'Stability (S) in FSRS', back: 'Days until recall drops to 90%', note: 'Each successful active recall stretches S multiplicatively.', stability: 4.2, reps: 2 },
+          { id: '01JKC3', emoji: '🔁', front: 'Testing Effect', back: 'Active retrieval > re-reading', note: 'Forcing your brain to recall strengthens synaptic pathways far more than passive review.', stability: 6.5, reps: 2 },
+          { id: '01JKC4', emoji: '🎯', front: 'Desirable Difficulty', back: 'Review right before forgetting', note: 'Recalling when R(t) ≈ 85–90% yields the biggest stability jump.', stability: 2.0, reps: 1 }
+        ]
+      },
+      {
+        id: 'indian-classical',
+        title: 'Classical Ragas',
+        author: 'Community Bundle',
+        gradient: 'linear-gradient(135deg, #f59e0b, #ef4444)',
+        emoji: '🎶',
+        level: 1,
+        strength: 94,
+        due: 0,
+        source: 'https://raw.githubusercontent.com/community/decks/main/ragas.deck.json',
+        cards: [
+          { id: '01JKD1', emoji: '🌅', front: 'Raga Bhairav', back: 'Early morning (Sandhiprakash)', note: 'Uses komal Re and komal Dha — devotional and serene mood.', stability: 12.0, reps: 3 },
+          { id: '01JKD2', emoji: '🌇', front: 'Raga Yaman', back: 'Evening (First Prahar)', note: 'Uses tivra Ma — one of the foundational evening ragas.', stability: 18.0, reps: 4 },
+          { id: '01JKD3', emoji: '🌧️', front: 'Raga Malhar', back: 'Monsoon season', note: 'Associated with rain and thunder.', stability: 8.2, reps: 2 },
+          { id: '01JKD4', emoji: '🌙', front: 'Raga Darbari Kanada', back: 'Late night', note: 'Deep, majestic slow-tempo raga attributed to Tansen.', stability: 5.0, reps: 2 }
+        ]
+      }
+    ];
+
+    let activeDeck = DECKS[0];
+    let stepIndex = 0; // 0..cards.length-1 flip cards, then 1 MCQ check
+    let reviewLog = [];
+    let curveHistory = [1.4, 3.8]; // stability progression in days
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove('show'), 2400);
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+      document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'tab-' + name));
+      if (name === 'curve') drawCurve();
+      if (name === 'sync') renderSyncJson();
+    }
+
+    document.querySelectorAll('nav.tabs button').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    document.getElementById('themeBtn').addEventListener('click', () => {
+      document.documentElement.classList.remove('auto-theme');
+      document.documentElement.classList.toggle('dark');
+    });
+
+    function renderDecks() {
+      const grid = document.getElementById('deckGrid');
+      grid.innerHTML = DECKS.map(d => {
+        const barColor = d.strength >= 75 ? '#22c55e' : d.strength >= 50 ? '#f59e0b' : '#ef4444';
+        return `
+          <div class="deck-card" data-deck="${d.id}">
+            <div class="deck-cover" style="background:${d.gradient}">
+              ${d.due > 0 ? `<span class="deck-due">${d.due} due</span>` : `<span class="deck-due" style="color:#16a34a;">✓ Strong</span>`}
+              <span class="deck-badge">Lvl ${d.level}/5</span>
+              <div class="deck-emoji">${d.emoji}</div>
+            </div>
+            <div class="deck-body">
+              <div class="deck-title">${d.title}</div>
+              <div class="deck-meta"><span>${d.author}</span><span>${d.cards.length} cards</span></div>
+              <div class="strength-track"><div class="strength-fill" style="width:${d.strength}%;background:${barColor}"></div></div>
+              <div class="deck-meta"><span>Memory strength</span><strong>${d.strength}%</strong></div>
+            </div>
+          </div>`;
+      }).join('');
+
+      grid.querySelectorAll('.deck-card').forEach(card => {
+        card.addEventListener('click', () => {
+          activeDeck = DECKS.find(d => d.id === card.dataset.deck) || DECKS[0];
+          startStudy();
+          switchTab('study');
+        });
+      });
+    }
+
+    function fmtDays(d) {
+      if (d < 0.05) return '10m';
+      if (d < 1) return Math.round(d * 24) + 'h';
+      if (d < 30) return Math.round(d * 10) / 10 + 'd';
+      return Math.round(d / 30) + 'mo';
+    }
+
+    function startStudy() {
+      stepIndex = 0;
+      document.getElementById('flipContainer').style.display = 'block';
+      document.getElementById('quizContainer').style.display = 'none';
+      document.getElementById('doneContainer').style.display = 'none';
+      renderStudyCard();
+    }
+
+    function renderStudyCard() {
+      const total = activeDeck.cards.length + 1; // cards + 1 recognition check
+      document.getElementById('studyProgress').style.width = Math.round(((stepIndex) / total) * 100) + '%';
+      document.getElementById('studyCounter').textContent = `${Math.min(stepIndex + 1, total)} / ${total}`;
+
+      if (stepIndex < activeDeck.cards.length) {
+        const c = activeDeck.cards[stepIndex];
+        document.getElementById('stagePill').textContent = `${activeDeck.title} · Flip & Recall`;
+        document.getElementById('card3d').classList.remove('flipped');
+        document.getElementById('cardEmoji').textContent = c.emoji;
+        document.getElementById('cardFront').textContent = c.front;
+        document.getElementById('cardHint').textContent = 'Tap card to reveal answer & mnemonic';
+        document.getElementById('cardBackEmoji').textContent = c.emoji;
+        document.getElementById('cardBack').textContent = c.back;
+        document.getElementById('cardNote').textContent = c.note;
+
+        // Preview FSRS-like next intervals based on current card stability
+        document.getElementById('int1').textContent = '10m';
+        document.getElementById('int2').textContent = fmtDays(Math.max(1, c.stability * 1.2));
+        document.getElementById('int3').textContent = fmtDays(Math.max(2, c.stability * 2.5));
+        document.getElementById('int4').textContent = fmtDays(Math.max(4, c.stability * 3.8));
+      } else if (stepIndex === activeDeck.cards.length) {
+        // Quick Tinycards-style 2x2 recognition check
+        document.getElementById('flipContainer').style.display = 'none';
+        document.getElementById('quizContainer').style.display = 'block';
+        const target = activeDeck.cards[0];
+        document.getElementById('stagePill').textContent = `${activeDeck.title} · Active Recognition Check`;
+        document.getElementById('quizEmoji').textContent = target.emoji;
+        document.getElementById('quizPrompt').textContent = `Which answer matches "${target.front}"?`;
+        const choices = activeDeck.cards.map(c => ({ id: c.id, label: c.back, ok: c.id === target.id }));
+        const box = document.getElementById('quizChoices');
+        box.innerHTML = choices.map(ch => `<button class="quiz-tile" data-ok="${ch.ok}" type="button">${ch.label}</button>`).join('');
+        box.querySelectorAll('.quiz-tile').forEach(tile => {
+          tile.addEventListener('click', () => {
+            if (tile.dataset.ok === 'true') {
+              tile.classList.add('correct');
+              toast('Spot on! Memory stability boosted.');
+              setTimeout(() => {
+                stepIndex += 1;
+                showLessonDone();
+              }, 550);
+            } else {
+              tile.classList.add('wrong');
+              toast('Not quite — try again!');
+            }
+          });
+        });
+      }
+    }
+
+    function showLessonDone() {
+      document.getElementById('studyProgress').style.width = '100%';
+      document.getElementById('flipContainer').style.display = 'none';
+      document.getElementById('quizContainer').style.display = 'none';
+      document.getElementById('doneContainer').style.display = 'block';
+      document.getElementById('stagePill').textContent = 'Session synced locally (IndexedDB)';
+      activeDeck.strength = Math.min(100, activeDeck.strength + 10);
+      activeDeck.due = 0;
+      renderDecks();
+      document.getElementById('doneSummary').textContent =
+        `Reviewed ${activeDeck.cards.length} cards in "${activeDeck.title}". Updated only your private progress/${activeDeck.id}.json — the shared Master Bundle stayed untouched.`;
+      renderSyncJson();
+    }
+
+    const cardScene = document.getElementById('cardScene');
+    const card3d = document.getElementById('card3d');
+    cardScene.addEventListener('click', () => card3d.classList.toggle('flipped'));
+    cardScene.addEventListener('keydown', (e) => {
+      if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); card3d.classList.toggle('flipped'); }
+    });
+
+    document.querySelectorAll('#ratingRow .rate-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const rating = Number(btn.dataset.rate);
+        const card = activeDeck.cards[stepIndex];
+        const mult = rating === 1 ? 0.35 : rating === 2 ? 1.25 : rating === 3 ? 2.5 : 3.8;
+        card.stability = Math.max(0.5, Math.round(card.stability * mult * 10) / 10);
+        card.reps += 1;
+        reviewLog.unshift({
+          id: '01JREV' + String(reviewLog.length + 1).padStart(3, '0'),
+          deck_id: activeDeck.id,
+          card_id: card.id,
+          rating,
+          new_stability_days: card.stability,
+          reviewed_at: new Date().toISOString()
+        });
+        toast(`Rated ${btn.firstChild.textContent.trim()} → next review in ${fmtDays(card.stability)}`);
+        stepIndex += 1;
+        renderStudyCard();
+      });
+    });
+
+    document.getElementById('backDecksBtn').addEventListener('click', () => switchTab('decks'));
+    document.getElementById('studyAgainBtn').addEventListener('click', () => startStudy());
+    document.getElementById('inspectSyncBtn').addEventListener('click', () => switchTab('sync'));
+    document.getElementById('importDemoBtn').addEventListener('click', () => {
+      toast('Paste any public Drive / Dropbox / GitHub .deck.json URL to subscribe (progress stays private).');
+    });
+
+    // TAB 3: FSRS-5 Power-Law Forgetting Curve R(t, S) = (1 + (19/81) * (t / S))^-0.5
+    function fsrsR(t, S) {
+      return Math.pow(1 + (19 / 81) * (t / S), -0.5);
+    }
+    function fsrsIntervalForRetention(S, targetR) {
+      return (81 / 19) * S * (Math.pow(targetR, -2) - 1);
+    }
+
+    function drawCurve() {
+      const targetR = Number(document.getElementById('retSlider').value) / 100;
+      document.getElementById('retVal').textContent = Math.round(targetR * 100) + '%';
+      const S = curveHistory[curveHistory.length - 1];
+      const nextDays = fsrsIntervalForRetention(S, targetR);
+
+      document.getElementById('statReps').textContent = String(curveHistory.length);
+      document.getElementById('statStab').textContent = S.toFixed(1) + ' d';
+      document.getElementById('statNext').textContent = fmtDays(nextDays);
+
+      const W = 540, H = 220, padL = 42, padR = 16, padT = 16, padB = 30;
+      const maxT = Math.max(30, Math.ceil(nextDays * 1.45));
+      const xOf = t => padL + (t / maxT) * (W - padL - padR);
+      const yOf = r => padT + (1 - r) * (H - padT - padB);
+
+      const paths = curveHistory.map((stab, idx) => {
+        const isLatest = idx === curveHistory.length - 1;
+        let d = '';
+        for (let i = 0; i <= 60; i++) {
+          const t = (i / 60) * maxT;
+          const x = xOf(t).toFixed(1);
+          const y = yOf(fsrsR(t, stab)).toFixed(1);
+          d += (i === 0 ? `M${x},${y}` : ` L${x},${y}`);
+        }
+        return `<path d="${d}" fill="none" stroke="${isLatest ? '#2cb5e8' : '#94a3b8'}" stroke-width="${isLatest ? 3.2 : 1.5}" stroke-opacity="${isLatest ? 1 : 0.45}" stroke-dasharray="${isLatest ? '' : '4 4'}"/>`;
+      }).join('');
+
+      const targetY = yOf(targetR).toFixed(1);
+      const nextX = xOf(Math.min(nextDays, maxT)).toFixed(1);
+
+      document.getElementById('curveChart').innerHTML = `
+        <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">
+          <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${H-padB}" stroke="currentColor" stroke-opacity="0.2"/>
+          <line x1="${padL}" y1="${H-padB}" x2="${W-padR}" y2="${H-padB}" stroke="currentColor" stroke-opacity="0.2"/>
+          <line x1="${padL}" y1="${targetY}" x2="${W-padR}" y2="${targetY}" stroke="#22c55e" stroke-dasharray="5 4" stroke-width="1.5"/>
+          <text x="${W-padR-4}" y="${Number(targetY)-5}" text-anchor="end" fill="#22c55e" font-size="11" font-weight="700">Target ${Math.round(targetR*100)}% recall</text>
+          ${paths}
+          <circle cx="${nextX}" cy="${targetY}" r="5.5" fill="#2cb5e8" stroke="#fff" stroke-width="2"/>
+          <text x="${padL-6}" y="${padT+8}" text-anchor="end" fill="currentColor" opacity="0.65" font-size="11">100%</text>
+          <text x="${padL-6}" y="${yOf(0.5)+4}" text-anchor="end" fill="currentColor" opacity="0.65" font-size="11">50%</text>
+          <text x="${padL-6}" y="${H-padB}" text-anchor="end" fill="currentColor" opacity="0.65" font-size="11">0%</text>
+          <text x="${padL}" y="${H-8}" fill="currentColor" opacity="0.65" font-size="11">Day 0</text>
+          <text x="${xOf(maxT/2)}" y="${H-8}" text-anchor="middle" fill="currentColor" opacity="0.65" font-size="11">Day ${Math.round(maxT/2)}</text>
+          <text x="${W-padR}" y="${H-8}" text-anchor="end" fill="currentColor" opacity="0.65" font-size="11">Day ${maxT}</text>
+        </svg>`;
+    }
+
+    document.getElementById('simRecallBtn').addEventListener('click', () => {
+      const last = curveHistory[curveHistory.length - 1];
+      curveHistory.push(Math.round(last * 2.55 * 10) / 10);
+      if (curveHistory.length > 7) curveHistory.shift();
+      drawCurve();
+    });
+    document.getElementById('simLapseBtn').addEventListener('click', () => {
+      const last = curveHistory[curveHistory.length - 1];
+      curveHistory.push(Math.max(1.0, Math.round(last * 0.35 * 10) / 10));
+      drawCurve();
+    });
+    document.getElementById('simResetBtn').addEventListener('click', () => {
+      curveHistory = [1.4, 3.8];
+      drawCurve();
+    });
+    document.getElementById('retSlider').addEventListener('input', drawCurve);
+
+    function renderSyncJson() {
+      const master = {
+        meta: { format: 1, type: 'flashcard-deck', immutable_hint: true },
+        deck: {
+          id: activeDeck.id,
+          title: activeDeck.title,
+          source: activeDeck.source,
+          cards: activeDeck.cards.map(c => ({ id: c.id, front: c.front, back: c.back, note: c.note }))
+        }
+      };
+      const personal = {
+        meta: { format: 1, file: `progress/${activeDeck.id}.json`, owner: 'private-user-storage' },
+        card_states: activeDeck.cards.map(c => ({
+          card_id: c.id,
+          stability_days: c.stability,
+          reps: c.reps,
+          retrievability_now: Number(fsrsR(1, c.stability).toFixed(2)),
+          deleted_at: null
+        })),
+        recent_reviews_sample: reviewLog.slice(0, 3)
+      };
+      document.getElementById('masterJson').textContent = JSON.stringify(master, null, 2);
+      document.getElementById('personalJson').textContent = JSON.stringify(personal, null, 2);
+    }
+
+    renderDecks();
+    renderStudyCard();
+    drawCurve();
+    renderSyncJson();
+  </script>
+</body>
+</html>
